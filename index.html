@@ -1,104 +1,139 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10131c">
-<title>Anime World Telugu | Release Schedule</title>
-<style>
-:root{color-scheme:dark;--bg:#0b0e14;--panel:#141a26;--panel2:#1b2433;--line:#2a3547;--text:#f4f6fb;--muted:#9ba8ba;--accent:#8b5cf6;--cyan:#38bdf8}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0%,#252044 0,transparent 32%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
-.wrap{max-width:1050px;margin:auto;padding:24px 16px 50px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
-.brand{font-weight:900;letter-spacing:.08em;font-size:clamp(20px,4vw,30px)}.tag{color:var(--muted);font-size:12px;letter-spacing:.15em}
-.pill{border:1px solid var(--line);border-radius:999px;padding:6px 11px;color:#c4b5fd;font-size:12px}
-.hero{padding:28px 0 18px}.hero h1{font-size:clamp(27px,6vw,44px);line-height:1.08;margin:0 0 9px}.hero p{color:var(--muted);margin:0}
-.toolbar{display:grid;grid-template-columns:1fr 180px;gap:10px;margin:22px 0 14px}
-input,select{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:inherit;outline:none}
-input:focus,select:focus{border-color:var(--accent)}
-.days{display:flex;gap:8px;overflow:auto;padding:4px 0 14px;scrollbar-width:thin}
-.day{white-space:nowrap;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:9px 14px;border-radius:10px;cursor:pointer}
-.day.active{background:var(--accent);border-color:var(--accent);color:white}
-.meta{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:13px;margin:8px 2px 12px}
-.list{display:grid;gap:10px}.item{display:grid;grid-template-columns:78px 1fr auto;gap:14px;align-items:center;background:linear-gradient(110deg,var(--panel),#111722);border:1px solid var(--line);border-radius:15px;padding:13px}
-.time{font-weight:800;color:#c4b5fd;font-size:14px}.name{font-weight:750;font-size:16px}.langs{color:var(--muted);font-size:13px;margin-top:3px}.status{font-size:11px;color:#86efac;border:1px solid #285b47;border-radius:999px;padding:5px 9px;white-space:nowrap}
-.empty,.notice{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;color:var(--muted)}
-footer{text-align:center;color:var(--muted);font-size:12px;padding:28px 0 0}
-@media(max-width:560px){.wrap{padding:19px 12px 36px}.toolbar{grid-template-columns:1fr}.item{grid-template-columns:66px 1fr;gap:10px}.status{grid-column:2;justify-self:start}.time{font-size:13px}.name{font-size:15px}}
-</style>
-</head>
-<body>
-<main class="wrap">
-  <header class="top">
-    <div><div class="brand">ANIME WORLD TELUGU</div><div class="tag">NO LANGUAGE BARRIER</div></div>
-    <div class="pill">ANIME RELEASE SCHEDULE</div>
-  </header>
-  <section class="hero">
-    <h1>Upcoming Anime Releases</h1>
-    <p>Check release days, timings and available languages in one place.</p>
-  </section>
-  <div class="toolbar">
-    <input id="search" type="search" placeholder="Search anime..." aria-label="Search anime">
-    <select id="language" aria-label="Filter by language"><option value="">All languages</option><option>Telugu</option><option>Tamil</option><option>Hindi</option><option>English</option><option>Japanese</option></select>
-  </div>
-  <nav class="days" id="days" aria-label="Days of the week"></nav>
-  <div class="meta"><span id="dayTitle">All days</span><span id="count">Loading schedule…</span></div>
-  <section class="list" id="list"><div class="notice">Loading schedule…</div></section>
-  <footer>Times shown in Indian Standard Time (IST) · Schedule may change</footer>
-</main>
+
 <script>
-/* Replace this URL with your published Google Sheets CSV URL. */
-const SHEET_CSV_URL = "PASTE_YOUR_PUBLISHED_GOOGLE_SHEET_CSV_URL_HERE";
 const WEEK = ["All","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
-let rows=[], selectedDay="All";
-const $=id=>document.getElementById(id);
-const norm=s=>(s||"").toString().trim();
-function csvParse(text){
-  const out=[];let row=[],cell="",q=false;
-  for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];
-    if(c==='"'&&q&&n==='"'){cell+='"';i++}
-    else if(c==='"')q=!q;
-    else if(c===','&&!q){row.push(cell);cell=""}
-    else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(x=>norm(x)))out.push(row);row=[];cell=""}
-    else cell+=c;
-  }
-  row.push(cell);if(row.some(x=>norm(x)))out.push(row);
-  const headers=(out.shift()||[]).map(x=>norm(x).toLowerCase());
-  return out.map(r=>Object.fromEntries(headers.map((h,i)=>[h,norm(r[i])])));
-}
-function renderDays(){
-  $("days").innerHTML="";
-  WEEK.forEach(d=>{const b=document.createElement("button");b.className="day"+(selectedDay===d?" active":"");b.textContent=d;b.onclick=()=>{selectedDay=d;renderDays();render()};$("days").appendChild(b)});
-}
-function render(){
-  const query=norm($("search").value).toLowerCase(), lang=norm($("language").value).toLowerCase();
-  const filtered=rows.filter(r=>{
-    const day=norm(r.day),anime=norm(r.anime||r["anime title"]),languages=norm(r.languages||r.language);
-    return (selectedDay==="All"||day.toLowerCase()===selectedDay.toLowerCase())
-      &&(!query||anime.toLowerCase().includes(query))
-      &&(!lang||languages.toLowerCase().split(/[;,|]/).map(x=>x.trim()).includes(lang));
-  }).sort((a,b)=>norm(a.time).localeCompare(norm(b.time)));
-  $("dayTitle").textContent=selectedDay==="All"?"All days":selectedDay+" releases";
-  $("count").textContent=filtered.length+" anime";
-  $("list").innerHTML="";
-  if(!filtered.length){$("list").innerHTML='<div class="empty">No anime found for this selection.</div>';return}
-  filtered.forEach(r=>{
-    const el=document.createElement("article");el.className="item";
-    const time=document.createElement("div");time.className="time";time.textContent=norm(r.time)||"TBA";
-    const info=document.createElement("div");
-    const name=document.createElement("div");name.className="name";name.textContent=norm(r.anime||r["anime title"])||"Untitled anime";
-    const languages=document.createElement("div");languages.className="langs";languages.textContent=norm(r.languages||r.language)||"Language TBA";
-    info.append(name,languages);
-    const status=document.createElement("div");status.className="status";status.textContent=norm(r.status)||"Scheduled";
-    el.append(time,info,status);$("list").appendChild(el);
+
+const schedule = [
+  ["2027-01-01","The Final-Boss Prince is Somehow Obsessed with the Chubby Villainess: Reincarnated Me"],
+  ["2027-01-02","The Cat and the Dragon Season 2"],
+  ["2027-01-03","My Sword Saint Master Is Too Cute to Live With!"],
+  ["2027-01-03","The Eternal Fool's Words of Wisdom: A Pawsitively Fantastic Adventure"],
+  ["2027-01-03","The Kept Man of the Princess Knight"],
+  ["2027-01-04","Magical Buffs: The Support Caster is Stronger Than He Realized!"],
+  ["2027-01-04","The Diary of a Middle-Aged Sage's Carefree Life in Another World"],
+  ["2027-01-04","Shin Oishinbo"],
+  ["2027-01-04","The Fledgling Demon Lord's Starter Shop"],
+  ["2027-01-04","Welcome to Demon School! Iruma-kun: IruMafia Edition"],
+  ["2027-01-05","MARRIAGETOXIN Season 2"],
+  ["2027-01-05","Medaka Kuroiwa is Impervious to My Charms Season 2"],
+  ["2027-01-05","Tales of Matsurika: The Girl Who Never Forgets"],
+  ["2027-01-06","Multi-mind Mayhem"],
+  ["2027-01-06","SSS-Class Revival Hunter"],
+  ["2027-01-07","Are You a Jirai Girl, Chihara-san?"],
+  ["2027-01-07","Gacha Girl Corps"],
+  ["2027-01-07","I Lost My Adventurer's License, but It's Fine Because I Have an Adorable Daughter Now"],
+  ["2027-01-07","Isshiki-san Wants to Know Love"],
+  ["2027-01-07","Otherworldly Munchkin: Let's Speedrun the Dungeon with Only 1 HP!"],
+  ["2027-01-08","The Guy She Was Interested In Wasn't a Guy at All"],
+  ["2027-01-08","BLESS"],
+  ["2027-01-08","Spirit Circle (Episode 8 onwards)"],
+  ["2027-01-08","Now That We Draw"],
+  ["2027-01-09","ARCANADEA"],
+  ["2027-01-09","Dengeki Daisy"],
+  ["2027-01-09","MASHLE: MAGIC AND MUSCLES Season 3"],
+  ["2027-01-09","One-Punch Man Season 3 Part 2"],
+  ["2027-01-09","Reincarnated in a World of Roleplaying Game Dan-Katsu"],
+  ["2027-01-09","Wound & Bandage"],
+  ["2027-01-10","Because I, the True Saint, was Banished, that Country is Done For!"],
+  ["2027-01-10","I Got a Cheat Skill in Another World and Became Unrivaled in The Real World, Too 2nd Season"],
+  ["2027-01-10","Inherit the Winds"],
+  ["2027-01-10","Mercedes and the Waning Moon"],
+  ["2027-01-10","Shangri-La Frontier Season 3"],
+  ["2027-01-10","Though I Am an Inept Villainess Cour 2"],
+  ["2027-01-11","Red Riding Hood: A Detective Story"],
+  ["2027-01-13","Spice and Wolf: MERCHANT MEETS THE WISE WOLF Season 2"],
+  ["2027-01-13","The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat Season 2"]
+];
+
+let rows = schedule.map(([date, anime]) => {
+  const day = new Date(date + "T00:00:00Z").getUTCDay();
+  return {
+    date,
+    anime,
+    day: WEEK[day],
+    time: "TBA",
+    languages: "Japanese",
+    status: "Release date announced · Time TBA"
+  };
+});
+
+let selectedDay = "All";
+const $ = id => document.getElementById(id);
+const norm = s => (s || "").toString().trim();
+
+function renderDays() {
+  $("days").innerHTML = "";
+  WEEK.forEach(d => {
+    const b = document.createElement("button");
+    b.className = "day" + (selectedDay === d ? " active" : "");
+    b.textContent = d;
+    b.onclick = () => {
+      selectedDay = d;
+      renderDays();
+      render();
+    };
+    $("days").appendChild(b);
   });
 }
-async function load(){
-  if(SHEET_CSV_URL.startsWith("PASTE_")){$("list").innerHTML='<div class="notice">Connect your Google Sheet by pasting its published CSV link into <b>SHEET_CSV_URL</b> in this file.</div>';$("count").textContent="Setup required";return}
-  try{const res=await fetch(SHEET_CSV_URL,{cache:"no-store"});if(!res.ok)throw Error("Could not load sheet");rows=csvParse(await res.text());render()}
-  catch(e){$("list").innerHTML='<div class="empty">Could not load the schedule. Check that the Google Sheet is published to the web as CSV and the link is correct.</div>';$("count").textContent="Schedule unavailable"}
+
+function render() {
+  const query = norm($("search").value).toLowerCase();
+  const lang = norm($("language").value).toLowerCase();
+
+  const filtered = rows.filter(r =>
+    (selectedDay === "All" || r.day === selectedDay) &&
+    (!query || r.anime.toLowerCase().includes(query)) &&
+    (!lang || r.languages.toLowerCase().split(/[;,|]/).map(x => x.trim()).includes(lang))
+  ).sort((a,b) => a.date.localeCompare(b.date));
+
+  $("dayTitle").textContent =
+    selectedDay === "All" ? "January 2027 releases" : selectedDay + " releases";
+
+  $("count").textContent = filtered.length + " anime";
+  $("list").innerHTML = "";
+
+  if (!filtered.length) {
+    $("list").innerHTML =
+      '<div class="empty">No anime found for this selection.</div>';
+    return;
+  }
+
+  filtered.forEach(r => {
+    const el = document.createElement("article");
+    el.className = "item";
+
+    const time = document.createElement("div");
+    time.className = "time";
+    time.textContent = r.time;
+
+    const info = document.createElement("div");
+
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = r.anime;
+
+    const languages = document.createElement("div");
+    languages.className = "langs";
+    languages.textContent = "Japanese audio";
+
+    info.append(name, languages);
+
+    const status = document.createElement("div");
+    status.className = "status";
+    status.textContent =
+      new Date(r.date + "T00:00:00Z").toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        timeZone: "UTC"
+      }) + " · Time TBA";
+
+    el.append(time, info, status);
+    $("list").appendChild(el);
+  });
 }
-$("search").addEventListener("input",render);$("language").addEventListener("change",render);
-renderDays();load();
+
+$("search").addEventListener("input", render);
+$("language").addEventListener("change", render);
+
+renderDays();
+render();
 </script>
-</body>
-</html>
